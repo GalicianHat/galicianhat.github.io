@@ -20,11 +20,16 @@ if (VIDEO_FILE && /^\/[a-zA-Z0-9_.-]+\.mp4$/.test(VIDEO_FILE)) {
 const canvas = document.getElementById('forge-effects');
 if (canvas && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const context = canvas.getContext('2d');
-  const flames = Array.from({length: 46}, (_, index) => ({
-    x: (index + .5) / 46,
-    height: 32 + Math.random() * 75,
-    phase: Math.random() * Math.PI * 2,
-    speed: .002 + Math.random() * .002
+  const fireCanvas = document.createElement('canvas');
+  const fireContext = fireCanvas.getContext('2d');
+  const fireRows = 90;
+  let fireColumns, heat, firePixels;
+  const embers = Array.from({length: 24}, () => ({
+    x: Math.random(),
+    phase: Math.random(),
+    speed: .000035 + Math.random() * .00007,
+    drift: 8 + Math.random() * 24,
+    radius: .7 + Math.random() * 1.7
   }));
   let width = 1, height = 1, nextBolt = 0, bolt = null;
   function resize() {
@@ -33,6 +38,11 @@ if (canvas && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    fireColumns = Math.min(420, Math.max(120, Math.ceil(width / 3)));
+    fireCanvas.width = fireColumns;
+    fireCanvas.height = fireRows;
+    heat = new Uint8Array(fireColumns * fireRows);
+    firePixels = fireContext.createImageData(fireColumns, fireRows);
   }
   addEventListener('resize', resize);
   resize();
@@ -72,28 +82,39 @@ if (canvas && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     context.shadowBlur = 0;
   }
   function drawFire(now) {
-    const glow = context.createRadialGradient(width / 2, height + 20, 10, width / 2, height + 20, width * .62);
-    glow.addColorStop(0, 'rgba(220,75,16,.24)');
-    glow.addColorStop(.45, 'rgba(169,49,10,.12)');
-    glow.addColorStop(1, 'rgba(169,49,10,0)');
-    context.fillStyle = glow;
-    context.fillRect(0, height - 210, width, 210);
-    for (const flame of flames) {
-      const x = flame.x * width;
-      const pulse = .7 + .3 * Math.sin(now * flame.speed + flame.phase);
-      const top = height - flame.height * pulse;
-      const bend = Math.sin(now * flame.speed * 1.4 + flame.phase) * 13;
-      const half = Math.max(12, width / 56);
-      const gradient = context.createLinearGradient(x, height, x, top);
-      gradient.addColorStop(0, 'rgba(255,106,25,.35)');
-      gradient.addColorStop(.55, 'rgba(255,147,43,.2)');
-      gradient.addColorStop(1, 'rgba(255,206,91,0)');
-      context.fillStyle = gradient;
+    for (let x = 0; x < fireColumns; x++) {
+      const swell = .88 + .13 * Math.sin(x * .047 + now * .0011) + .09 * Math.sin(x * .12 - now * .0017);
+      const ignition = Math.min(255, (235 + Math.random() * 35) * swell);
+      heat[(fireRows - 1) * fireColumns + x] = ignition;
+    }
+    for (let y = fireRows - 2; y >= 0; y--) {
+      for (let x = 0; x < fireColumns; x++) {
+        const drift = Math.floor(Math.random() * 5) - 2;
+        const source = (y + 1) * fireColumns + Math.max(0, Math.min(fireColumns - 1, x + drift));
+        heat[y * fireColumns + x] = Math.max(0, heat[source] - .8 - Math.random() * 1.3);
+      }
+    }
+    for (let i = 0; i < heat.length; i++) {
+      const value = heat[i];
+      const offset = i * 4;
+      const warmth = Math.max(0, Math.min(1, (value - 55) / 190));
+      firePixels.data[offset] = Math.min(255, 160 + value * .45);
+      firePixels.data[offset + 1] = Math.min(242, 25 + Math.max(0, value - 75) * 1.1);
+      firePixels.data[offset + 2] = Math.max(0, value - 175) * .8;
+      firePixels.data[offset + 3] = Math.round(Math.pow(warmth, 1.5) * 225);
+    }
+    fireContext.putImageData(firePixels, 0, 0);
+    context.filter = 'blur(3px)';
+    context.drawImage(fireCanvas, 0, height - 205, width, 211);
+    context.filter = 'none';
+    for (const ember of embers) {
+      const progress = (now * ember.speed + ember.phase) % 1;
+      const x = ember.x * width + Math.sin(now * .001 + ember.phase * 13) * ember.drift;
+      const y = height - progress * 185;
+      const opacity = Math.sin(progress * Math.PI) * .52;
+      context.fillStyle = `rgba(255,192,91,${opacity})`;
       context.beginPath();
-      context.moveTo(x - half, height);
-      context.quadraticCurveTo(x - half * .65, top + 25, x + bend, top);
-      context.quadraticCurveTo(x + half * .7, top + 30, x + half, height);
-      context.closePath();
+      context.arc(x, y, ember.radius, 0, Math.PI * 2);
       context.fill();
     }
   }
