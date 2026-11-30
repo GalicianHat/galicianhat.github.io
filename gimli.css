@@ -120,7 +120,8 @@ section{padding:70px 0}
 .play-mark{display:grid;place-items:center;width:74px;height:74px;border:1px solid var(--gold);border-radius:50%;color:var(--gold);font-size:25px;margin-bottom:12px;box-shadow:0 0 25px #c779404d;animation:forge-breathe 3s ease-in-out infinite alternate}
 .video-slot video{width:100%;height:100%;display:block;object-fit:contain;background:#080b08}
 .memory-section{background:linear-gradient(150deg,#111710d9,#221c12b8);border-top:1px solid var(--line)}
-.memory-slot{min-height:270px;border:1px solid #8e7749;background:linear-gradient(145deg,#22291f,#0a0e0b);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 8px #0d140e,0 20px 50px #0007;text-align:center;padding:28px}
+.memory-slot{min-height:270px;border:1px solid #8e7749;background:linear-gradient(145deg,#22291f,#0a0e0b);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 8px #0d140e,0 20px 50px #0007;text-align:center;padding:28px;transition:border-color .2s,transform .2s,box-shadow .2s}
+.memory-slot:hover{border-color:var(--gold2);transform:translateY(-3px);box-shadow:inset 0 0 0 8px #0d140e,0 24px 58px #0009,0 0 22px #c7794038}
 .memory-slot strong{font-family:'Marcellus SC',Georgia,serif;font-size:22px;color:var(--gold2)}
 .memory-slot small{color:var(--muted)}
 .memory-mark{display:grid;place-items:center;width:65px;height:80px;border:1px solid var(--gold);color:var(--gold);font-size:27px;margin-bottom:12px;box-shadow:0 0 24px #c7794038}
